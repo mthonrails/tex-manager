@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Tex Manager</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <img id="brandLogo" src="" alt="">
+    <div class="brand-name">Tex Manager</div>
+  </div>
+  <nav id="nav">
+    <a data-page="painel"><span class="ic">◆</span>Painel</a>
+    <div class="nav-sec">Vender</div>
+    <a data-page="caixa"><span class="ic">▣</span>Caixa rápido</a>
+    <a data-page="encomendas"><span class="ic">☑</span>Encomendas</a>
+    <a data-page="vendas"><span class="ic">$</span>Vendas</a>
+    <a data-page="clientes"><span class="ic">☺</span>Clientes</a>
+    <div class="nav-sec">Produzir</div>
+    <a data-page="lotes"><span class="ic">⚒</span>Produção</a>
+    <a data-page="produtos"><span class="ic">%</span>Precificação</a>
+    <div class="nav-sec">Custos</div>
+    <a data-page="insumos"><span class="ic">▤</span>Insumos e estoque</a>
+    <a data-page="regiao"><span class="ic">⌖</span>Cotações</a>
+    <a data-page="compras"><span class="ic">⇣</span>Compras</a>
+    <a data-page="despesas"><span class="ic">≡</span>Despesas</a>
+    <div class="nav-sec">Gestão</div>
+    <a data-page="relatorios"><span class="ic">⎙</span>Relatórios</a>
+    <a data-page="config"><span class="ic">⚙</span>Configurações</a>
+    <a data-page="backup"><span class="ic">⟲</span>Backup</a>
+  </nav>
+  <div class="side-foot" id="sideFoot"></div>
+</aside>
+<main id="main"></main>
+<div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="edicao.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

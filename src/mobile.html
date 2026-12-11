@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Tex Manager · celular</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1a1310;color:#f1e4cc;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px}
+header{background:#130e0b;padding:14px 16px;border-bottom:1px solid #3d2f26;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+header b{font-family:Georgia,serif;color:#d9a24a;font-size:20px}#tot{font-weight:700}
+.tabs{display:flex;background:#130e0b;border-bottom:1px solid #3d2f26;position:sticky;top:57px;z-index:2}.tabs button{flex:1;background:none;border:0;color:#b9a68c;padding:12px;font-size:15px}.tabs button.on{color:#fff;border-bottom:3px solid #c2553a}
+main{padding:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p{background:#241b16;border:1px solid #3d2f26;border-radius:12px;padding:16px 12px;color:#f1e4cc;text-align:left;font-size:16px}.p small{display:block;color:#b9a68c;margin-top:6px;font-size:13px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:5}.sheet.on{display:flex}
+.card{background:#241b16;border-radius:16px 16px 0 0;padding:18px;width:100%;max-height:92vh;overflow:auto}
+label{display:block;color:#b9a68c;font-size:13px;margin:10px 0 4px}input,select{width:100%;background:#17110e;border:1px solid #3d2f26;color:#f1e4cc;border-radius:10px;padding:12px;font-size:18px}
+.big{font-size:30px;text-align:center}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips button{background:#2e231c;border:1px solid #3d2f26;color:#f1e4cc;border-radius:20px;padding:8px 14px;font-size:15px}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pays button,.btn{background:#a4402a;border:0;color:#fff;border-radius:10px;padding:16px;font-size:17px;font-weight:600;width:100%}
+.ghost{background:none!important;border:1px solid #3d2f26!important;color:#f1e4cc!important;margin-top:10px}
+.totv{font-family:Georgia,serif;color:#d9a24a;font-size:30px;text-align:center;margin:12px 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #30251e}.row small{color:#8a7965}.x{background:none;border:1px solid #5a2a22;color:#e06c5a;border-radius:8px;padding:6px 10px}
+.toast{position:fixed;left:14px;right:14px;bottom:20px;background:#2e231c;border:1px solid #d9a24a;padding:14px;border-radius:12px;text-align:center;display:none;z-index:9}
+.err{color:#e06c5a;text-align:center;padding:30px}
+</style></head><body>
+<header><span style="display:flex;align-items:center;gap:10px"><img id="mlogo" alt="" style="height:34px;max-width:90px;object-fit:contain;display:none"><b id="neg">Tex Manager</b></span><span>Hoje: <span id="tot">R$ 0,00</span></span></header>
+<div class="tabs"><button data-t="caixa" class="on">Caixa</button><button data-t="lote">Lote</button><button data-t="hoje">Vendas de hoje</button></div>
+<main id="m"></main>
+<div class="sheet" id="sh"><div class="card" id="sc"></div></div>
+<div class="toast" id="to"></div>
+<script>
+const k = new URLSearchParams(location.search).get('k');
+const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let E = null, tab = 'caixa';
+const $ = (s) => document.querySelector(s);
+function toast(t) { const o = $('#to'); o.textContent = t; o.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (o.style.display = 'none'), 2200); }
+async function carregar() {
+  if (!window.__logo) { window.__logo = 1; fetch('/api/logo?k=' + k).then((r) => r.json()).then((j) => { if (j.logo) { const im = document.getElementById('mlogo'); im.src = j.logo; im.style.display = 'block'; } }).catch(() => {}); }
+  try { const r = await fetch('/api/estado?k=' + k); if (!r.ok) throw new Error(r.status); E = await r.json(); $('#neg').textContent = E.negocio; $('#tot').textContent = brl(E.total); render(); }
+  catch (e) { $('#m').innerHTML = '<div class="err">Não conectou ao computador. Confira se o Tex Manager está aberto e se o celular está no mesmo Wi-Fi.</div>'; }
+}
+async function enviar(obj) {
+  const r = await fetch('/api/add?k=' + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.erro || 'erro'); await carregar();
+}
+function render() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+  if (tab === 'caixa') $('#m').innerHTML = '<div class="grid">' + E.produtos.map((p) => `<button class="p" data-p="${p.id}">${esc(p.nome)}<small>${brl(p.preco)} / ${esc(p.unidade)}</small></button>`).join('') + '</div>';
+  if (tab === 'hoje') $('#m').innerHTML = (E.vendas.length ? E.vendas.slice().reverse().map((v) => `<div class="row"><div>${esc(v.nome)}<br><small>${esc(v.hora || '')} · ${String(v.qtd).replace('.', ',')} ${esc(v.unidade)} · ${esc(v.pagamento)}</small></div><div><b>${brl(v.total)}</b> <button class="x" data-x="${v.id}">×</button></div></div>`).join('') : '<p style="text-align:center;color:#8a7965">Nenhuma venda hoje.</p>') + `<div class="totv">${brl(E.total)}</div>`;
+  if (tab === 'lote') {
+    const porPeso = E.produtos.filter((p) => p.unidade === 'kg'); const et = E.etapas || ['Etapa 1', 'Etapa 2', 'Etapa 3'];
+    $('#m').innerHTML = `<label>Produto</label><select id="fp">${porPeso.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select>
+    <label>1. Entrada (kg)</label><input id="f1" inputmode="decimal"><label>2. Após ${esc(et[0])} (kg)</label><input id="f2" inputmode="decimal">
+    <label>3. Após ${esc(et[1])} (kg)</label><input id="f3" inputmode="decimal"><label>4. Vendável, após ${esc(et[2])} (kg)</label><input id="f4" inputmode="decimal">
+    <label>Tempo de processo (h)</label><input id="f5" inputmode="decimal"><label>Observações</label><input id="f6"><div id="fr" style="margin:12px 0;color:#d9a24a"></div>
+    <button class="btn" id="fs">Salvar lote</button>`;
+    const upd = () => { const c = num($('#f1').value), f = num($('#f4').value) || num($('#f3').value); $('#fr').textContent = c && f ? 'Rendimento: ' + (f / c * 100).toFixed(1).replace('.', ',') + '%' : ''; };
+    ['#f1', '#f3', '#f4'].forEach((s) => ($(s).oninput = upd));
+    $('#fs').onclick = async () => { if (!num($('#f1').value) || !num($('#f3').value)) return toast('Informe o peso de entrada e o peso após a 2ª etapa'); try { await enviar({ tipo: 'lote', produtoId: $('#fp').value, pesoEntrada: $('#f1').value, pesoPreparo: $('#f2').value, pesoProcesso: $('#f3').value, pesoFinal: $('#f4').value, horas: $('#f5').value, obs: $('#f6').value }); toast('Fornada salva'); tab = 'lote'; render(); } catch (e) { toast('Erro: ' + e.message); } };
+  }
+  document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => abrir(E.produtos.find((p) => p.id === b.dataset.p))));
+  document.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => { if (!confirm('Excluir esta venda?')) return; try { await enviar({ tipo: 'excluir', id: b.dataset.x }); toast('Excluída'); } catch (e) { toast('Erro: ' + e.message); } }));
+}
+function abrir(p) {
+  const kg = p.unidade === 'kg'; const chips = kg ? [0.25, 0.5, 1, 1.5, 2] : [1, 2, 3, 4];
+  $('#sc').innerHTML = `<h3 style="margin:0 0 4px;font-family:Georgia,serif">${esc(p.nome)}</h3><small style="color:#b9a68c">${brl(p.preco)} / ${esc(p.unidade)}</small>
+  <label>${kg ? 'Peso da balança (kg)' : 'Quantidade'}</label><input id="q" class="big" inputmode="decimal" value="${kg ? '' : '1'}">
+  <div class="chips">${chips.map((c) => `<button data-c="${c}">${String(c).replace('.', ',')}${kg ? ' kg' : ''}</button>`).join('')}</div>
+  <label>Cliente (opcional)</label><input id="cl"><div class="totv" id="tv">R$ 0,00</div>
+  <div class="pays">${E.pagamentos.map((g) => `<button data-g="${g.id}">${esc(g.nome)}</button>`).join('')}</div><button class="btn ghost" id="cx">Cancelar</button>`;
+  $('#sh').classList.add('on');
+  const upd = () => ($('#tv').textContent = brl(num($('#q').value) * p.preco)); $('#q').oninput = upd; upd(); if (kg) $('#q').focus();
+  document.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.c.replace('.', ','); upd(); }));
+  $('#cx').onclick = () => $('#sh').classList.remove('on');
+  document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = async () => {
+    const q = num($('#q').value); if (q <= 0) return toast('Informe a quantidade');
+    try { await enviar({ tipo: 'venda', produtoId: p.id, qtd: q, pagamento: b.dataset.g, cliente: $('#cl').value }); $('#sh').classList.remove('on'); toast(p.nome + ': ' + brl(q * p.preco)); } catch (e) { toast('Erro: ' + e.message); }
+  }));
+}
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; if (E) render(); }));
+carregar(); setInterval(() => { if (!$('#sh').classList.contains('on') && tab !== 'lote') carregar(); }, 15000);
+</script></body></html>
